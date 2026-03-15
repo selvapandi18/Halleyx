@@ -1,6 +1,6 @@
 # Workflow Automation & Rule Engine Platform
 
-A complete full-stack workflow automation platform that allows users to design multi-step workflows, define conditional rules, execute processes, and track every step with detailed logs. The system includes an advanced rule engine with support for complex conditional logic, step branching, and workflow versioning.
+A complete full-stack workflow automation platform that allows users to design multi-step workflows, define conditional rules, execute processes, and track every step with detailed logs. The system includes an advanced rule engine with support for complex conditional logic, step branching, and workflow versioning. **Now powered by MongoDB!**
 
 ## 🎯 Features
 
@@ -24,11 +24,10 @@ A complete full-stack workflow automation platform that allows users to design m
 ### Backend
 - **Framework**: Node.js + Express.js
 - **Language**: TypeScript 5
-- **Database**: PostgreSQL 15 with Knex.js
+- **Database**: MongoDB 7.0 (native driver, no ORM)
 - **Rule Engine**: expr-eval (safe, sandboxed expression evaluation)
 - **Authentication**: JWT (jsonwebtoken)
 - **Input Validation**: Zod schema validation
-- **Database Migrations**: Knex migrations for schema management
 
 ### Frontend
 - **Framework**: React 18 + TypeScript
@@ -38,113 +37,64 @@ A complete full-stack workflow automation platform that allows users to design m
 - **State Management**: React Context API + Hooks
 - **Form Handling**: React Hook Form + Zod
 
-### Database Schema
+### Why MongoDB?
 
-#### Workflows
-```sql
-- id UUID PRIMARY KEY
-- name VARCHAR(255)
-- description TEXT
-- version INTEGER (auto-increments on update)
-- is_active BOOLEAN
-- input_schema JSONB (field definitions)
-- start_step_id UUID FK -> Steps
-- created_by UUID FK -> Users
-- created_at, updated_at TIMESTAMP
-```
+✅ **Flexible Schema**: No migrations needed - BSON documents adapt to changes
+✅ **Nested Documents**: Rules, steps, and logs stored naturally in document structures
+✅ **Native Arrays**: Execution logs are BSON arrays (no separate tables)
+✅ **Performance**: Reduced ORM overhead with direct document operations
+✅ **Scalability**: Built-in replication and sharding support
+✅ **Developer Experience**: JavaScript-like queries with MongoDB driver
 
-#### Steps
-```sql
-- id UUID PRIMARY KEY
-- workflow_id UUID FK -> Workflows
-- name VARCHAR(255)
-- step_type ENUM('task', 'approval', 'notification')
-- step_order INTEGER
-- metadata JSONB (assignee_email, instructions, etc.)
-- created_at, updated_at TIMESTAMP
-```
+### Database Collections
 
-#### Rules
-```sql
-- id UUID PRIMARY KEY
-- step_id UUID FK -> Steps
-- condition VARCHAR(1000) (e.g., "amount > 100 && country == 'US'" or "DEFAULT")
-- next_step_id UUID FK -> Steps (nullable = end workflow)
-- priority INTEGER (lower = higher priority)
-- created_at, updated_at TIMESTAMP
-```
-
-#### Executions
-```sql
-- id UUID PRIMARY KEY
-- workflow_id UUID FK -> Workflows
-- workflow_version INTEGER
-- status ENUM('pending', 'in_progress', 'completed', 'failed', 'canceled')
-- data JSONB (input values)
-- logs JSONB (array of step execution logs)
-- current_step_id UUID FK -> Steps
-- retries INTEGER
-- max_iterations INTEGER (guard against infinite loops)
-- iteration_count INTEGER
-- triggered_by UUID (user who triggered)
-- started_at, ended_at TIMESTAMP
-```
-
-#### Users
-```sql
-- id UUID PRIMARY KEY
-- email VARCHAR(255) UNIQUE
-- password_hash VARCHAR
-- is_active BOOLEAN
-- created_at, updated_at TIMESTAMP
-```
+See full schema documentation in [README.md](./README.md#database-schema-mongodb-collections).
 
 ## 🚀 Quick Start
 
 ### Option 1: Docker Compose (Recommended)
 
-1. **Clone and Setup**
-   ```bash
-   cd /c/workflow
-   docker-compose up -d
-   ```
+```bash
+# Start MongoDB, backend, and frontend
+cd /c/workflow
+docker-compose up
 
-2. **Run Migrations & Seed Data**
-   ```bash
-   # Wait for PostgreSQL to be ready, then:
-   docker-compose exec backend npm run migrate
-   docker-compose exec backend npm run seed
-   ```
+# In another terminal, seed the database
+docker-compose exec backend npm run seed
+```
 
-3. **Access the Application**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:5000
-   - Login Credentials:
-     - Email: `demo@example.com`
-     - Password: `password`
+**Access the Application**
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:5000
+- MongoDB: mongodb://localhost:27017 (username: workflow, password: workflow)
+
+**Login Credentials**
+- Email: `demo@example.com`
+- Password: `password`
 
 ### Option 2: Local Development
 
 #### Prerequisites
 - Node.js 20+
-- PostgreSQL 15+
+- MongoDB 7.0 (local or Docker)
 - npm or yarn
 
 #### Backend Setup
 ```bash
 cd backend
 cp .env.example .env
+
+# Update .env for your MongoDB instance:
+# MONGODB_URI=mongodb://workflow:workflow@localhost:27017/workflow_db?authSource=admin
+# MONGODB_HOST=localhost
+# MONGODB_PORT=27017
+# MONGODB_USER=workflow
+# MONGODB_PASSWORD=workflow
+# MONGODB_DATABASE=workflow_db
+
 npm install
-
-# Update .env with your PostgreSQL credentials
-# DB_HOST=localhost
-# DB_USER=workflow
-# DB_PASSWORD=workflow
-# DB_NAME=workflow_db
-
-npm run migrate        # Run database migrations
-npm run seed          # Seed sample data
-npm run dev           # Start dev server on port 5000
+npm run seed            # Seed sample data
+npm run dev             # Start dev server on port 5000
 ```
 
 #### Frontend Setup
@@ -152,345 +102,273 @@ npm run dev           # Start dev server on port 5000
 cd frontend
 cp .env.example .env
 npm install
-
-# Update .env if needed:
-# VITE_API_URL=http://localhost:5000
-
-npm run dev           # Start dev server on port 5173
+npm run dev             # Start dev server on port 5173
 ```
 
 Open http://localhost:5173 in your browser.
+
+## MongoDB Collections Schema
+
+### Workflows Collection
+```javascript
+{
+  _id: ObjectId(),
+  id: "uuid",
+  name: "Expense Approval",
+  description: "...",
+  version: 1,
+  is_active: true,
+  input_schema: {
+    fields: [{
+      name: "amount",
+      type: "number",
+      required: true,
+      allowedValues: null
+    }]
+  },
+  start_step_id: "step-uuid",
+  created_by: "user-uuid",
+  created_at: ISODate(),
+  updated_at: ISODate()
+}
+```
+
+### Steps Collection
+```javascript
+{
+  _id: ObjectId(),
+  id: "uuid",
+  workflow_id: "workflow-uuid",
+  name: "Manager Approval",
+  step_type: "approval",
+  step_order: 1,
+  metadata: {
+    assigneeEmail: "manager@example.com",
+    instructions: "Review and approve"
+  },
+  created_at: ISODate(),
+  updated_at: ISODate()
+}
+```
+
+### Rules Collection
+```javascript
+{
+  _id: ObjectId(),
+  id: "uuid",
+  step_id: "step-uuid",
+  workflow_id: "workflow-uuid",
+  condition: "amount > 1000 && country == 'US'",
+  next_step_id: "next-step-uuid" || null,
+  priority: 1,
+  created_at: ISODate(),
+  updated_at: ISODate()
+}
+```
+
+### Executions Collection
+```javascript
+{
+  _id: ObjectId(),
+  id: "uuid",
+  workflow_id: "workflow-uuid",
+  workflow_version: 1,
+  status: "completed",
+  data: {
+    amount: 500,
+    country: "US"
+  },
+  logs: [{
+    stepId: "step-uuid",
+    stepName: "Manager Approval",
+    stepType: "approval",
+    rules: [{
+      condition: "amount > 1000",
+      result: false,
+      nextStepId: "next-uuid"
+    }],
+    selectedNextStepId: "finance-step-uuid",
+    status: "completed",
+    timestamp: ISODate(),
+    durationMs: 125,
+    approvalStatus: "approved"
+  }],
+  current_step_id: null,
+  retries: 0,
+  max_iterations: 50,
+  iteration_count: 2,
+  triggered_by: "user-uuid",
+  started_at: ISODate(),
+  ended_at: ISODate(),
+  created_at: ISODate(),
+  updated_at: ISODate()
+}
+```
+
+### Users Collection
+```javascript
+{
+  _id: ObjectId(),
+  id: "uuid",
+  email: "demo@example.com",
+  password_hash: "bcrypt-hash",
+  is_active: true,
+  created_at: ISODate(),
+  updated_at: ISODate()
+}
+```
 
 ## 📖 Usage Guide
 
 ### 1. Workflow Creation
 
 Navigate to **Workflows** and click **New Workflow**.
-
 - **Name**: Workflow identifier
 - **Description**: Optional description
-- **Input Fields**: Define the data that workflows will accept:
-  - Field name, type (string/number/boolean/date)
-  - Mark required fields
-  - Optionally limit values to a dropdown list
+- **Input Fields**: Define data that workflows accept (type, required, allowed values)
 
 ### 2. Step Management
 
 Add steps to your workflow (one minimum):
 - **Name**: Step identifier
-- **Type**:
-  - `task`: Manual task (auto-completes)
-  - `approval`: Approval step (auto-approves in current version)
-  - `notification`: Notification step
+- **Type**: `task`, `approval`, or `notification`
 - **Metadata**: Assignee email, instructions, template, etc.
 
 ### 3. Rule Configuration
 
-For each step, define rules that determine the next step:
-- **Condition**: Expression evaluating against workflow data
-  - Example: `amount > 1000 && country == 'US'`
-  - Supports: `==`, `!=`, `>`, `<`, `>=`, `<=`, `&&`, `||`
-  - Functions: `contains(field, value)`, `startsWith()`, `endsWith()`
+For each step, define rules that determine next steps:
+- **Condition**: Expression like `amount > 1000 && country == 'US'`
 - **Priority**: Lower numbers evaluate first
 - **Next Step**: Where to go if condition matches
-- **DEFAULT Rule**: Fallback if no other rules match
+- **DEFAULT Rule**: Fallback rule (must exist)
 
 ### 4. Workflow Execution
 
-Click the play icon on a workflow or navigate to **Execute**:
-1. Fill in dynamic form fields based on input_schema
-2. Click **Execute Workflow**
-3. Monitor real-time progress:
-   - Current step status
-   - Rule evaluations (which rules matched/failed)
-   - Step duration
-   - Errors (if any)
-4. View complete logs:
-   - All evaluated rules
-   - Next step selected
-   - Rule evaluation results
-5. **Retry**: If execution fails, click **Retry** to re-run from the failed step
+1. Click play icon or navigate to **Execute**
+2. Fill in dynamic form fields
+3. Click **Execute Workflow**
+4. Monitor real-time progress
+5. View complete logs with rule evaluations
+6. **Retry** failed executions
 
 ### 5. Audit Log
 
-View all executions:
+View all executions with:
 - Status, duration, triggered by
-- Expand to see input data
-- View all step-by-step logs
+- Input data and step-by-step progress
+- Rule evaluations and results
 - Filter by status or date range
 
-## 📋 Sample Workflows (Pre-seeded)
+## 📋 Pre-seeded Workflows
 
-### 1. Expense Approval
-**Purpose**: Route expense requests based on amount and country
+### 1. Expense Approval (4 steps, 7 rules)
+Route expenses based on amount and country:
+- Amount ≤ 1000 → Finance
+- Amount > 1000 & US → CEO
+- Others → Rejection
 
-**Steps**:
-1. Manager Approval (approval)
-2. Finance Notification (notification)
-3. CEO Approval (approval)
-4. Task Rejection (task)
+**Test**: `{ "amount": 500, "country": "US" }`
 
-**Rules**:
-- `amount <= 1000` → Finance Notification
-- `amount > 1000 && country == 'US'` → CEO Approval
-- `amount > 1000 && country != 'US'` → Task Rejection
-- `DEFAULT` → Task Rejection
+### 2. Employee Onboarding (3 steps, 4 rules)
+Route onboarding based on department:
+- Engineering/Sales → IT Setup
+- Others → Welcome
 
-**Test Input**:
-```json
-{
-  "amount": 500,
-  "country": "US",
-  "priority": "high"
-}
-```
+**Test**: `{ "employeeName": "John", "department": "engineering", "role": "Dev" }`
 
-**Expected**: Manager Approval → Finance Notification → Complete
+## 🔧 Rule Engine
 
-### 2. Employee Onboarding
-**Purpose**: Route onboarding based on department
-
-**Steps**:
-1. HR Notification (notification)
-2. IT Setup Task (task)
-3. Welcome Notification (notification)
-
-**Rules**:
-- `department == 'engineering' || department == 'sales'` → IT Setup Task
-- `DEFAULT` → Welcome Notification
-
-**Test Input**:
-```json
-{
-  "employeeName": "John Doe",
-  "department": "engineering",
-  "role": "Software Engineer"
-}
-```
-
-**Expected**: HR Notification → IT Setup Task → Welcome Notification → Complete
-
-## 🔧 Rule Engine Deep Dive
-
-### Expression Syntax
-
-The rule engine uses `expr-eval` library for safe evaluation. All expressions are sandboxed and cannot access system functions.
-
-#### Supported Operators
+### Operators
 ```
 Comparison: ==  !=  >  <  >=  <=
 Logical:    &&  ||
+Functions:  contains()  startsWith()  endsWith()
 ```
 
-#### Custom Functions
+### Examples
 ```javascript
-contains(field, value)       // Array includes or string contains
-startsWith(field, value)     // String starts with prefix
-endsWith(field, value)       // String ends with suffix
+amount > 1000                                    // Simple
+amount > 1000 && country == 'US'               // Complex
+priority == 'high' || amount > 5000            // OR logic
+contains(approvers, 'john@example.com')        // Array check
+startsWith(email, 'admin')                     // String match
 ```
-
-#### Examples
-```
-// Simple comparison
-amount > 1000
-status == 'active'
-
-// Logical operators
-amount > 1000 && country == 'US'
-priority == 'high' || amount > 5000
-
-// String functions
-contains(approvers, 'john@example.com')
-startsWith(email, 'admin')
-endsWith(fileType, '.pdf')
-
-// Complex expressions
-amount > 1000 && country == 'US' || priority == 'urgent'
-```
-
-### Rule Evaluation Flow
-
-1. **Collect Rules** for current step, ordered by priority (ascending)
-2. **Evaluate Each Rule** against execution data
-3. **Log Evaluation** (condition, result: true/false)
-4. **First Match Wins** - use its next_step_id
-5. **No Match?** → Try DEFAULT rule if it exists
-6. **No DEFAULT?** → Step fails, mark execution as failed
-7. **Transition** to next_step_id or complete if null
-
-### Preventing Infinite Loops
-
-Each execution has `max_iterations` (default: 50) guard:
-- Increments on each step transition
-- If exceeded, execution marked as failed
-- Prevents workflows that loop back indefinitely
-
-## 🔐 Authentication
-
-The platform uses JWT-based authentication:
-
-### Registration
-```bash
-POST /api/auth/register
-{
-  "email": "user@example.com",
-  "password": "securepassword"
-}
-```
-
-### Login
-```bash
-POST /api/auth/login
-{
-  "email": "user@example.com",
-  "password": "securepassword"
-}
-```
-
-Response includes JWT token - automatically stored in localStorage.
-
-### Token Usage
-All API requests automatically include:
-```
-Authorization: Bearer <jwt_token>
-```
-
-Token expires in 7 days.
 
 ## 📊 API Endpoints
 
 ### Workflows
-```
-POST   /api/workflows                    - Create workflow
-GET    /api/workflows                    - List workflows (search, pagination)
-GET    /api/workflows/:id                - Get workflow with steps & rules
-PUT    /api/workflows/:id                - Update workflow (auto-increment version)
-DELETE /api/workflows/:id                - Delete workflow
-```
+- `POST /api/workflows` - Create
+- `GET /api/workflows` - List (search, pagination)
+- `GET /api/workflows/:id` - Get with steps & rules
+- `PUT /api/workflows/:id` - Update (auto-version)
+- `DELETE /api/workflows/:id` - Delete
 
 ### Steps
-```
-POST   /api/workflows/:workflow_id/steps - Add step
-GET    /api/workflows/:workflow_id/steps - List steps
-PUT    /api/steps/:id                    - Update step
-DELETE /api/steps/:id                    - Delete step
-```
+- `POST /api/workflows/:id/steps` - Add
+- `GET /api/workflows/:id/steps` - List
+- `PUT /api/steps/:id` - Update
+- `DELETE /api/steps/:id` - Delete
 
 ### Rules
-```
-POST   /api/steps/:step_id/rules         - Add rule
-GET    /api/steps/:step_id/rules         - List rules (sorted by priority)
-PUT    /api/rules/:id                    - Update rule
-DELETE /api/rules/:id                    - Delete rule
-```
+- `POST /api/steps/:id/rules` - Add
+- `GET /api/steps/:id/rules` - List
+- `PUT /api/rules/:id` - Update
+- `DELETE /api/rules/:id` - Delete
 
 ### Executions
-```
-POST   /api/workflows/:workflow_id/execute - Start execution
-GET    /api/executions/:id               - Get execution with logs
-GET    /api/executions                   - List executions (filter, pagination)
-POST   /api/executions/:id/cancel        - Cancel execution
-POST   /api/executions/:id/retry         - Retry failed step
-```
+- `POST /api/workflows/:id/execute` - Start
+- `GET /api/executions/:id` - Get with logs
+- `GET /api/executions` - List
+- `POST /api/executions/:id/cancel` - Cancel
+- `POST /api/executions/:id/retry` - Retry
 
-### Authentication
-```
-POST   /api/auth/register                - Register new user
-POST   /api/auth/login                   - Login user
-GET    /api/auth/me                      - Get current user
-```
-
-## 🧪 Testing End-to-End
-
-### Manual Test Walkthrough
-
-1. **Login** with demo@example.com / password
-
-2. **Execute "Expense Approval" workflow**:
-   - Amount: 500
-   - Country: US
-   - Priority: high
-   - Expected: Goes to Finance Notification automatically
-
-3. **Execute "Employee Onboarding"**:
-   - Name: Alice Johnson
-   - Department: engineering
-   - Role: Senior Developer
-   - Expected: Follows engineering route → IT Setup
-
-4. **Check Audit Log**:
-   - See all executions
-   - View step-by-step logs
-   - Confirm rule evaluations were logged
-
-5. **Create Custom Workflow**:
-   - Add approval step
-   - Create rules with complex conditions
-   - Execute and verify correct routing
-
-### Debugging Execution Logs
-
-Expand any execution in Audit Log to see:
-- **Input Data**: Exact values passed
-- **Steps**: Each step executed
-  - Rules evaluated (✓ matched, ✗ didn't match)
-  - Duration
-  - Status (completed/failed)
-  - Any errors
+### Auth
+- `POST /api/auth/register` - Register
+- `POST /api/auth/login` - Login
+- `GET /api/auth/me` - Current user
 
 ## 🚨 Troubleshooting
 
-### Database Connection Issues
+### MongoDB Connection
 ```bash
-# Check PostgreSQL is running
-docker ps | grep postgres
+# Check MongoDB is running
+docker ps | grep mongodb
 
 # Check logs
-docker-compose logs postgres
+docker-compose logs mongodb
 ```
 
-### Backend Migration Failures
+### Seed Data
 ```bash
-# Rollback migrations
-npm run migrate:rollback
-
-# Reapply
-npm run migrate
+# Reseed database
+docker-compose exec backend npm run seed
 ```
 
-### Frontend Not Loading
+### Frontend Issues
 ```bash
-# Clear cache
+# Clear cache and reinstall
 rm -rf node_modules package-lock.json
 npm install
 npm run dev
 ```
 
-### API Authentication Errors
-- Check token in localStorage via browser DevTools
-- Logout and re-login
-- Token expires after 7 days
-
-## 📈 Performance Considerations
-
-- **Max Iterations Guard**: Default 50 steps per execution
-- **Polling Interval**: 2 seconds for real-time updates (configurable)
-- **Database Indexes**: Executions (workflow_id, status), Steps (workflow_id)
-- **JSON Storage**: Metadata and logs stored as JSONB for flexibility
+### API Errors
+- Check JWT token in browser localStorage
+- Re-login if needed (7-day expiration)
+- Check backend logs for detailed errors
 
 ## 🔮 Future Enhancements
 
-- WebSocket real-time updates instead of polling
-- Step execution history and rollback
-- Workflow import/export (JSON)
-- Advanced rule builder UI with visual editor
-- Conditional branching visualization
-- Email notifications on approval steps
+- WebSocket real-time updates
+- Advanced rule builder UI
+- Workflow visualization
+- Email notifications
 - Slack/Teams integration
-- Workflow analytics and insights
-- Manual step approval through API
-- Step dependencies and parallel execution
-- Workflow templates and cloning
+- Analytics dashboard
+- Step rollback capability
+- Parallel step execution
+- Workflow templates
+- Import/export workflows
 
 ## 📝 License
 
@@ -498,4 +376,4 @@ MIT
 
 ## 🤝 Support
 
-For issues or questions, refer to the code comments and inline documentation throughout the codebase.
+For issues, see the code comments and inline documentation.

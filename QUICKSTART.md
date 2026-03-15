@@ -8,11 +8,11 @@ docker-compose up
 ```
 
 This will:
-1. Start PostgreSQL database on port 5432
-2. Run database migrations automatically
-3. Seed sample workflows and test data
-4. Start Express backend on port 5000
-5. Start React frontend on port 5173
+1. Start MongoDB database on port 27017
+2. Initialize database indexes automatically
+3. Start Express backend on port 5000
+4. Start React frontend on port 5173
+5. Seed sample data (in separate command)
 
 ## 📖 Access the Application
 
@@ -21,6 +21,24 @@ Once all services are running:
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:5000/api
 - **Health Check**: http://localhost:5000/health
+- **MongoDB**: mongodb://workflow:workflow@localhost:27017/workflow_db?authSource=admin
+
+## 🌱 Seed Sample Data
+
+In another terminal, seed the database with workflows and test data:
+
+```bash
+docker-compose exec backend npm run seed
+```
+
+Expected output:
+```
+✓ MongoDB seeding completed successfully!
+✓ Sample Data Seeded:
+  - User: demo@example.com / password
+  - Workflow 1: Expense Approval (4 steps, 7 rules)
+  - Workflow 2: Employee Onboarding (3 steps, 4 rules)
+```
 
 ## 🔐 Login Credentials
 
@@ -145,8 +163,7 @@ cd backend
 npm install          # Install dependencies
 npm run dev         # Start dev server (watches for changes)
 npm run build       # Compile TypeScript
-npm run migrate     # Run database migrations
-npm run seed        # Seed sample data
+npm run seed        # Seed sample data (for MongoDB)
 npm test            # Run tests
 ```
 
@@ -160,18 +177,31 @@ npm run build      # Build for production
 npm run preview    # Preview production build
 ```
 
-## 📊 Database
+## 💾 MongoDB Database
 
-PostgreSQL database is containerized:
-- Host: localhost:5432
+MongoDB database is containerized:
+- Host: localhost:27017
 - Username: workflow
 - Password: workflow
 - Database: workflow_db
+- Auth Source: admin
 
-Connect with:
+Connect with MongoDB client:
 ```bash
-psql -h localhost -U workflow -d workflow_db
+mongosh "mongodb://workflow:workflow@localhost:27017/workflow_db?authSource=admin"
 ```
+
+Or with any MongoDB GUI (Compass, etc.):
+```
+mongodb://workflow:workflow@localhost:27017/workflow_db?authSource=admin
+```
+
+**Collections**:
+- `workflows` - Workflow definitions with versions
+- `steps` - Workflow steps with metadata
+- `rules` - Conditional rules for steps
+- `executions` - Execution instances with full logs
+- `users` - User accounts for authentication
 
 ## 🔗 API Endpoints
 
