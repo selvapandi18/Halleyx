@@ -2,6 +2,7 @@ import express, { Request, Response, ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import logger from './utils/logger.js';
+import { connectDB } from './utils/db.js';
 import { authMiddleware } from './api/middleware/auth.js';
 import authRoutes from './api/routes/auth.js';
 import workflowRoutes from './api/routes/workflows.js';
@@ -46,9 +47,20 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
 app.use(errorHandler);
 
-// Start server
-app.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT}`);
-});
+// Start server with database connection
+async function startServer() {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      logger.info(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    logger.error('Failed to start server', error);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 export default app;
+

@@ -1,17 +1,20 @@
 import { v4 as uuidv4 } from 'uuid';
+import { ObjectId } from 'mongodb';
 import bcryptjs from 'bcryptjs';
-import db from '../utils/db.js';
+import { getDB } from '../utils/db.js';
 import logger from '../utils/logger.js';
 import { User } from '../types/index.js';
-import { createToken } from './middleware/auth.js';
+import { createToken } from '../api/middleware/auth.js';
 
 export class AuthService {
   /**
    * Register a new user
    */
   async register(email: string, password: string): Promise<{ user: User; token: string }> {
+    const db = getDB();
+
     // Check if user exists
-    const existingUser = await db('users').where('email', email).first();
+    const existingUser = await db.collection('users').findOne({ email });
     if (existingUser) {
       throw new Error('User already exists');
     }
@@ -21,37 +24,37 @@ export class AuthService {
 
     // Create user
     const userId = uuidv4();
-    const user: User = {
-      id: userId,
-      email,
-      is_active: true,
-      created_at: new Date(),
-      updated_at: new Date()
-    };
+    const now = new Date();
 
-    await db('users').insert({
+    const user: any = {
+      _id: new ObjectId(),
       id: userId,
       email,
       password_hash: passwordHash,
       is_active: true,
-      created_at: new Date(),
-      updated_at: new Date()
-    });
+      created_at: now,
+      updated_at: now
+    };
+
+    await db.collection('users').insertOne(user);
 
     logger.info(`Registered new user ${userId} (${email})`);
 
     // Create token
     const token = createToken(userId, email);
 
-    return { user, token };
+    const { _id, password_hash, ...userResult } = user;
+    return { user: userResult, token };
   }
 
   /**
    * Login a user
    */
   async login(email: string, password: string): Promise<{ user: User; token: string }> {
+    const db = getDB();
+
     // Find user
-    const dbUser = await db('users').where('email', email).first();
+    const dbUser = await db.collection('users').findOne({ email });
     if (!dbUser) {
       throw new Error('Invalid email or password');
     }
@@ -82,7 +85,9 @@ export class AuthService {
    * Get a user by ID
    */
   async getUser(userId: string): Promise<User> {
-    const dbUser = await db('users').where('id', userId).first();
+    const db = getDB();
+
+    const dbUser = await db.collection('users').findOne({ id: userId });
     if (!dbUser) {
       throw new Error('User not found');
     }

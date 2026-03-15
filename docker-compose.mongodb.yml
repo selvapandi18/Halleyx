@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0-alpine
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: workflow
+      MONGO_INITDB_ROOT_PASSWORD: workflow
+      MONGO_INITDB_DATABASE: workflow_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - mongodb_config:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: mongod --replSet rs0 --bind_ip_all
+
+  mongodb-init:
+    image: mongo:7.0-alpine
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    entrypoint: >
+      mongosh
+      --host mongodb:27017
+      -u workflow
+      -p workflow
+      --authenticationDatabase admin
+      --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]})"
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      MONGODB_URI: mongodb://workflow:workflow@mongodb:27017/workflow_db?authSource=admin
+      DB_NAME: workflow_db
+      DATABASE_TYPE: mongodb
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      NODE_ENV: development
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      mongodb-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./backend/src:/app/src
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:5000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/src:/app/src
+    command: npm run dev
+
+volumes:
+  mongodb_data:
+  mongodb_config:
