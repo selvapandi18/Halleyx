@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Dark scrollbar ────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #7c3aed; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
+
+/* ── Base ──────────────────────────────────────────────────────────────────── */
+body {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+@layer components {
+
+  /* ── Glass card ─────────────────────────────────────────────────────────── */
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl;
+  }
+  .glass-sm {
+    @apply bg-white/5 backdrop-blur-lg border border-white/10 rounded-xl;
+  }
+
+  /* ── Gradient text ──────────────────────────────────────────────────────── */
+  .gradient-text {
+    @apply bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent;
+  }
+  .gradient-text-sm {
+    @apply bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent;
+  }
+
+  /* ── Dark inputs ────────────────────────────────────────────────────────── */
+  .input-dark {
+    @apply w-full px-4 py-3 text-sm bg-white/5 border border-white/10 rounded-xl
+           text-white placeholder-gray-500
+           focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-violet-500
+           transition-all;
+  }
+  .input-sm-dark {
+    @apply w-full px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-lg
+           text-white placeholder-gray-500
+           focus:outline-none focus:ring-1 focus:ring-violet-500
+           transition-all;
+  }
+  .label-dark {
+    @apply block text-sm font-medium text-gray-300 mb-1.5;
+  }
+  .label-xs-dark {
+    @apply block text-xs font-medium text-gray-400 mb-1;
+  }
+
+  /* ── Buttons ────────────────────────────────────────────────────────────── */
+  .btn-primary {
+    @apply flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-violet-600 to-purple-600
+           hover:from-violet-500 hover:to-purple-500
+           text-white font-semibold text-sm rounded-xl
+           shadow-lg shadow-violet-500/25
+           transition-all duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-success {
+    @apply flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-emerald-600 to-green-600
+           hover:from-emerald-500 hover:to-green-500
+           text-white font-semibold text-sm rounded-xl
+           shadow-lg shadow-emerald-500/25
+           transition-all duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-danger {
+    @apply flex items-center justify-center gap-2 px-5 py-2.5
+           bg-gradient-to-r from-red-700 to-rose-700
+           hover:from-red-600 hover:to-rose-600
+           text-white font-semibold text-sm rounded-xl
+           shadow-lg shadow-red-500/25
+           transition-all duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-outline {
+    @apply flex items-center justify-center gap-2 px-4 py-2
+           border border-white/20 text-gray-300
+           hover:border-white/40 hover:text-white hover:bg-white/5
+           font-medium text-sm rounded-xl transition-all duration-200;
+  }
+  .btn-outline-purple {
+    @apply flex items-center justify-center gap-2 px-4 py-2
+           border border-violet-500/50 text-violet-400
+           hover:border-violet-400 hover:text-violet-300 hover:bg-violet-500/10
+           font-medium text-sm rounded-xl transition-all duration-200;
+  }
+  .btn-outline-green {
+    @apply flex items-center justify-center gap-2 px-4 py-2
+           border border-emerald-500/50 text-emerald-400
+           hover:border-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10
+           font-medium text-sm rounded-xl transition-all duration-200;
+  }
+  .btn-outline-red {
+    @apply flex items-center justify-center gap-2 px-4 py-2
+           border border-red-500/50 text-red-400
+           hover:border-red-400 hover:text-red-300 hover:bg-red-500/10
+           font-medium text-sm rounded-xl transition-all duration-200;
+  }
+
+  /* ── Status badges with glow ────────────────────────────────────────────── */
+  .badge-active {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-emerald-500/20 text-emerald-300 border border-emerald-500/30
+           shadow-sm shadow-emerald-500/20;
+  }
+  .badge-inactive {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-gray-500/20 text-gray-400 border border-gray-500/30;
+  }
+  .badge-pending {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-amber-500/20 text-amber-300 border border-amber-500/30
+           shadow-sm shadow-amber-500/20;
+  }
+  .badge-completed {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-emerald-500/20 text-emerald-300 border border-emerald-500/30
+           shadow-sm shadow-emerald-500/20;
+  }
+  .badge-failed {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-red-500/20 text-red-300 border border-red-500/30
+           shadow-sm shadow-red-500/20;
+  }
+  .badge-canceled {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-gray-500/20 text-gray-400 border border-gray-500/30;
+  }
+  .badge-in_progress {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-blue-500/20 text-blue-300 border border-blue-500/30
+           shadow-sm shadow-blue-500/20;
+  }
+  .badge-task {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-blue-500/20 text-blue-300 border border-blue-500/30
+           shadow-sm shadow-blue-500/20;
+  }
+  .badge-approval {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-violet-500/20 text-violet-300 border border-violet-500/30
+           shadow-sm shadow-violet-500/20;
+  }
+  .badge-notification {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
+           bg-cyan-500/20 text-cyan-300 border border-cyan-500/30
+           shadow-sm shadow-cyan-500/20;
+  }
+}

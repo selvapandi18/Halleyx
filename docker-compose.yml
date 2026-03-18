@@ -1,55 +1,62 @@
 version: '3.8'
 
 services:
+
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15
+    container_name: workflow-postgres
     environment:
-      POSTGRES_USER: workflow
-      POSTGRES_PASSWORD: workflow
-      POSTGRES_DB: workflow_db
+      POSTGRES_DB: workflow_engine
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U workflow"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 10s
       timeout: 5s
       retries: 5
 
   backend:
-    build:
-      context: ./backend
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_USER: workflow
-      DB_PASSWORD: workflow
-      DB_NAME: workflow_db
-      JWT_SECRET: your-super-secret-jwt-key-change-in-production
-      NODE_ENV: development
-      PORT: 5000
-    ports:
-      - "5000:5000"
+    build: ./backend
+    container_name: workflow-backend
     depends_on:
       postgres:
         condition: service_healthy
+    environment:
+      PORT: 5000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: workflow_engine
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: supersecretkey
+      MAX_LOOP_ITERATIONS: 10
+    ports:
+      - '5000:5000'
     volumes:
-      - ./backend/src:/app/src
+      - ./backend:/app
+      - /app/node_modules
+    restart: unless-stopped
     command: npm run dev
 
   frontend:
-    build:
-      context: ./frontend
-    environment:
-      VITE_API_URL: http://localhost:5000
-    ports:
-      - "5173:5173"
+    build: ./frontend
+    container_name: workflow-frontend
     depends_on:
       - backend
+    environment:
+      VITE_API_URL: http://localhost:5000/api
+    ports:
+      - '3000:3000'
     volumes:
-      - ./frontend/src:/app/src
-    command: npm run dev
+      - ./frontend:/app
+      - /app/node_modules
+    restart: unless-stopped
+    command: npm run dev -- --host 0.0.0.0
 
 volumes:
   postgres_data:
